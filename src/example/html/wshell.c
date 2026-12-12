@@ -58,8 +58,15 @@ wshell_qshell_out(void* ctx, uint32_t out, const char* str)
         
     }
 
-    if (str) {
+    /* Each print goes out as its own chunk as soon as it is printed: the
+     * output of a script that runs for a while shows as it goes, not once
+     * the 4 KiB chunk buffer is full or the script has ended. Once a write
+     * fails the connection is marked closed, and the rest of the script
+     * runs without writing to it, rather than wait for each print to time
+     * out. */
+    if (str && httpserver_is_connected (user)) {
         httpserver_chunked_append_str (user, str, strlen(str)) ;
+        httpserver_chunked_flush (user) ;
     }
 
     return EOK ;
